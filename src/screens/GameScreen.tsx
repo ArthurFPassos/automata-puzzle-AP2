@@ -31,6 +31,7 @@ export function GameScreen({ levelId, progress, onComplete, onBack }: Props) {
   const [wrongCount,  setWrongCount]  = useState(0);
   const [shakeKey,    setShakeKey]    = useState(0);  // increment to re-trigger animation
   const [isCorrect,   setIsCorrect]   = useState<boolean | null>(null);
+  const [isAutomatonFullscreen, setIsAutomatonFullscreen] = useState(false);
 
   // Auto-advance from intro
   useEffect(() => {
@@ -344,7 +345,11 @@ export function GameScreen({ levelId, progress, onComplete, onBack }: Props) {
               ))}
             </div>
           </div>
-          <AutomatonViz level={level} />
+          <AutomatonViz 
+            level={level} 
+            isFullscreen={isAutomatonFullscreen}
+            onToggleFullscreen={() => setIsAutomatonFullscreen(!isAutomatonFullscreen)}
+          />
         </div>
 
         {/* Concept card */}
@@ -450,6 +455,44 @@ export function GameScreen({ levelId, progress, onComplete, onBack }: Props) {
           {wrongCount === 0 ? 'Sem erros ainda!' : `${wrongCount} erro(s)`}
         </span>
       </div>
+
+      {/* Automaton Fullscreen Overlay */}
+      {isAutomatonFullscreen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 flex flex-col"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsAutomatonFullscreen(false);
+          }}
+        >
+          {/* Header */}
+          <div className="px-6 py-4 border-b border-slate-700 flex items-center justify-between bg-slate-900/50">
+            <span
+              className="text-sm text-slate-400"
+              style={{ fontFamily: FONT_MONO }}
+            >
+              {world.emoji} {level.name} · δ: AUTÔMATO FINITO DETERMINÍSTICO
+            </span>
+            <button
+              onClick={() => setIsAutomatonFullscreen(false)}
+              className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700
+                         flex items-center justify-center text-slate-300 hover:text-white transition-colors"
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Fullscreen Content */}
+          <div className="flex-1 p-6 overflow-auto flex items-center justify-center">
+            <div className="w-full" style={{ maxWidth: '90vw' }}>
+              <AutomatonViz 
+                level={level}
+                isFullscreen={true}
+                onToggleFullscreen={() => setIsAutomatonFullscreen(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

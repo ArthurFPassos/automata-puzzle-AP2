@@ -5,6 +5,8 @@ import { SVG, STATE_COLORS, FONT_MONO } from '@/styles/tokens';
 interface Props {
   level: Level;
   highlightState?: string | null;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 function StateNode({
@@ -93,7 +95,7 @@ function TransitionArrow({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function AutomatonViz({ level, highlightState = null }: Props) {
+export function AutomatonViz({ level, highlightState = null, isFullscreen = false, onToggleFullscreen }: Props) {
   const { states, transitions } = level;
   const { W, H, R, LOOP_R, CURVE_OFFSET } = SVG;
 
@@ -187,11 +189,26 @@ export function AutomatonViz({ level, highlightState = null }: Props) {
   };
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full overflow-x-auto relative">
+      {onToggleFullscreen && (
+        <button
+          onClick={onToggleFullscreen}
+          className="absolute top-2 right-2 z-10 w-6 h-6 rounded bg-slate-800 hover:bg-slate-700
+                     flex items-center justify-center text-slate-300 hover:text-white transition-colors text-xs"
+          title={isFullscreen ? 'Sair de tela cheia' : 'Tela cheia'}
+        >
+          {isFullscreen ? '⊡' : '↗'}
+        </button>
+      )}
       <svg
         width="100%"
         viewBox={`0 0 ${W} ${H}`}
-        style={{ minWidth: 400, maxHeight: 310, display: 'block' }}
+        style={{ 
+          minWidth: 400, 
+          maxHeight: isFullscreen ? 'none' : 450,
+          height: isFullscreen ? 'calc(100vh - 100px)' : 'auto',
+          display: 'block' 
+        }}
       >
         <defs>
           <marker

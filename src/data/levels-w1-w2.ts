@@ -121,7 +121,7 @@ const world2: Level[] = [
       { id: 'q0', label: 'Parado',  x: 190, y: 220, isInitial: true,  isAccept: false },
       { id: 'q1', label: 'Andando', x: 520, y: 220, isInitial: false, isAccept: true  },
     ],
-    transitions: [{ from: 'q0', to: 'q1', label: '?' }],
+    transitions: [{ from: 'q0', to: 'q1', label: 'W' }],
     answer: 'pressionar W',
     options: ['pressionar W', 'pressionar ESC', 'esperar 5s', 'nenhum evento'],
   },
