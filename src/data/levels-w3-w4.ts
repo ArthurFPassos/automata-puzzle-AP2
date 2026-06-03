@@ -1,0 +1,238 @@
+import type { Level } from '@/types';
+
+// ── MUNDO 3 · EVENTOS ──────────────────────────────────────────────────────
+
+const world3: Level[] = [
+  {
+    id: 11, world: 3, name: 'O Gatilho', difficulty: 1,
+    concept: 'Evento: acontecimento que DISPARA uma transição de estado.',
+    story: 'Uma porta só abre quando algo acontece com ela — uma ação é o evento!',
+    question: 'Qual dos itens é um EVENTO que pode mudar o estado desta porta?',
+    pedagogy: 'Define evento como gatilho de mudança — distingue propriedades estáticas de eventos dinâmicos.',
+    hint: 'Eventos são AÇÕES ou ACONTECIMENTOS — não características estáticas do objeto!',
+    states: [
+      { id: 'q0', label: 'Fechada', x: 200, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Aberta',  x: 520, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'abrir'  },
+      { from: 'q1', to: 'q0', label: 'fechar' },
+    ],
+    answer: 'apertar a maçaneta',
+    options: [
+      'a cor da porta',
+      'apertar a maçaneta',
+      'o material da porta',
+      'onde a porta está instalada',
+    ],
+  },
+  {
+    id: 12, world: 3, name: 'Alfabeto Σ', difficulty: 2,
+    concept: 'Alfabeto (Σ): conjunto de todos os eventos possíveis que o autômato pode receber.',
+    story: 'Em um jogo de luta, cada botão é um evento. O conjunto de botões é o ALFABETO!',
+    question: 'Qual é o alfabeto Σ deste autômato de jogo?',
+    pedagogy: 'Introduz formalmente o conceito de alfabeto — rótulos das transições, não nomes dos estados.',
+    hint: 'O alfabeto são os RÓTULOS DAS SETAS, não os nomes dos estados!',
+    states: [
+      { id: 'q0', label: 'Idle',     x: 120, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Correr',   x: 330, y: 140, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'Pular',    x: 330, y: 300, isInitial: false, isAccept: false },
+      { id: 'q3', label: 'Atacar ✓', x: 570, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'direcional' },
+      { from: 'q0', to: 'q2', label: 'pular'      },
+      { from: 'q1', to: 'q3', label: 'atacar'     },
+      { from: 'q2', to: 'q3', label: 'atacar'     },
+    ],
+    answer: '{direcional, pular, atacar}',
+    options: [
+      '{direcional, pular, atacar}',
+      '{Idle, Correr, Pular, Atacar}',
+      '{direcional, pular}',
+      '{pular, atacar, defender}',
+    ],
+  },
+  {
+    id: 13, world: 3, name: 'Aplicando δ', difficulty: 2,
+    concept: 'Aplicar δ: dado um estado atual e um evento, calcular o próximo estado.',
+    story: 'O dia tem três fases. Sua função δ determina o que acontece a cada evento.',
+    question: 'Qual é δ(Descanso, folga)?',
+    pedagogy: 'Pratica o cálculo direto de δ(q, a) — competência central da BNCC EF09CO03.',
+    hint: 'Procure a seta que SAI de "Descanso" com o rótulo "folga"!',
+    sequence: ['folga'],
+    states: [
+      { id: 'q0', label: 'Descanso', x: 180, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Trabalho', x: 440, y: 130, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'Lazer ✓',  x: 440, y: 310, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'acordar'  },
+      { from: 'q1', to: 'q2', label: 'terminar' },
+      { from: 'q2', to: 'q0', label: 'dormir'   },
+      { from: 'q0', to: 'q2', label: 'folga'    },
+    ],
+    answer: 'Lazer',
+    options: ['Descanso', 'Trabalho', 'Lazer'],
+  },
+  {
+    id: 14, world: 3, name: 'Processando Sequência', difficulty: 3,
+    concept: 'Processar sequência: aplicar eventos um a um, atualizando o estado a cada passo.',
+    story: 'O autômato processa eventos em fila, como uma máquina lendo uma fita de papel.',
+    question: 'Processando "x, y" a partir de A, qual é o estado final?',
+    pedagogy: 'Pratica o processamento sequencial de palavras — simula a execução do autômato.',
+    hint: 'A →(x)→ B →(y)→ ? Siga as setas passo a passo!',
+    sequence: ['x', 'y'],
+    states: [
+      { id: 'q0', label: 'A', x: 120, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'B', x: 310, y: 140, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'C', x: 540, y: 220, isInitial: false, isAccept: true  },
+      { id: 'q3', label: 'D', x: 310, y: 300, isInitial: false, isAccept: false },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'x' },
+      { from: 'q0', to: 'q3', label: 'y' },
+      { from: 'q1', to: 'q2', label: 'y' },
+      { from: 'q3', to: 'q2', label: 'x' },
+      { from: 'q2', to: 'q0', label: 'z' },
+    ],
+    answer: 'C',
+    options: ['A', 'B', 'C', 'D'],
+  },
+  {
+    id: 15, world: 3, name: 'Sequência Rejeitada', difficulty: 3,
+    concept: 'Rejeição: sequência que termina em estado não-aceitador ou não possui transição.',
+    story: 'Nem toda sequência de eventos é válida. O autômato pode rejeitar a entrada!',
+    question: 'Qual sequência é REJEITADA por este autômato?',
+    pedagogy: 'Distingue formalmente palavras aceitas de palavras rejeitadas — dualidade central.',
+    hint: 'Uma string é rejeitada se o autômato "trava" OU termina em estado sem círculo duplo!',
+    states: [
+      { id: 'q0', label: 'Início', x: 200, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Meio',   x: 450, y: 220, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'Fim ✓',  x: 680, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'a' },
+      { from: 'q1', to: 'q2', label: 'b' },
+    ],
+    answer: 'a, a',
+    options: ['a, b', 'a, a', 'a'],
+  },
+];
+
+// ── MUNDO 4 · RECONHECIMENTO ───────────────────────────────────────────────
+
+const world4: Level[] = [
+  {
+    id: 16, world: 4, name: 'Aceito ou Rejeitado?', difficulty: 2,
+    concept: 'Reconhecimento: verificar se uma string pertence à linguagem L(M) do autômato.',
+    story: 'Este autômato conta os "a"s recebidos. Ele aceita apenas quantidades ÍMPARES.',
+    question: 'A string "a, a, a" é aceita por este autômato?',
+    pedagogy: 'Introduz o processo de reconhecimento — o aluno simula manualmente a execução.',
+    hint: 'Processe cada "a": Par→Ímpar→Par→Ímpar. Onde você termina?',
+    sequence: ['a', 'a', 'a'],
+    states: [
+      { id: 'q0', label: 'Par',   x: 230, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Ímpar', x: 530, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'a' },
+      { from: 'q1', to: 'q0', label: 'a' },
+    ],
+    answer: 'Sim, é aceita! (3 é ímpar)',
+    options: ['Sim, é aceita! (3 é ímpar)', 'Não, é rejeitada!'],
+  },
+  {
+    id: 17, world: 4, name: 'Padrão Binário', difficulty: 3,
+    concept: 'Reconhecimento de padrão: autômatos podem verificar propriedades matemáticas.',
+    story: 'Este autômato verifica se um número binário tem quantidade PAR de "1"s.',
+    question: 'Qual sequência binária é ACEITA?',
+    pedagogy: 'Exercita reconhecimento de propriedades matemáticas — conecta autômatos à aritmética.',
+    hint: 'Conte os "1"s em cada opção. O autômato aceita quando a contagem é PAR!',
+    states: [
+      { id: 'q0', label: 'Par ✓', x: 230, y: 220, isInitial: true,  isAccept: true  },
+      { id: 'q1', label: 'Ímpar', x: 530, y: 220, isInitial: false, isAccept: false },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: '1' },
+      { from: 'q1', to: 'q0', label: '1' },
+      { from: 'q0', to: 'q0', label: '0' },
+      { from: 'q1', to: 'q1', label: '0' },
+    ],
+    answer: '1100',
+    options: ['101', '1100', '1', '111'],
+  },
+  {
+    id: 18, world: 4, name: 'Validação de Senha', difficulty: 3,
+    concept: 'Autômatos como validadores: verificar se uma entrada segue um formato esperado.',
+    story: 'Sistemas de login usam autômatos para verificar se senhas têm tamanho mínimo.',
+    question: 'Uma senha com exatamente 3 caracteres é VÁLIDA segundo este autômato?',
+    pedagogy: 'Aplica autômatos em contexto real de validação de formulários web.',
+    hint: 'Processe 3 "char". Após o terceiro caractere, em qual estado você está?',
+    sequence: ['char', 'char', 'char'],
+    states: [
+      { id: 'q0', label: '0 chars',   x: 100, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: '1 char',    x: 275, y: 220, isInitial: false, isAccept: false },
+      { id: 'q2', label: '2 chars',   x: 450, y: 220, isInitial: false, isAccept: false },
+      { id: 'q3', label: '3+ chars ✓',x: 625, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'char' },
+      { from: 'q1', to: 'q2', label: 'char' },
+      { from: 'q2', to: 'q3', label: 'char' },
+      { from: 'q3', to: 'q3', label: 'char' },
+    ],
+    answer: 'Sim, é válida!',
+    options: ['Sim, é válida!', 'Não, é inválida!'],
+  },
+  {
+    id: 19, world: 4, name: 'Detector de Padrão', difficulty: 4,
+    concept: 'Busca de substrings: autômatos que detectam padrões em qualquer posição da string.',
+    story: 'Buscadores de texto usam autômatos para encontrar padrões em documentos inteiros.',
+    question: 'Este autômato detecta "ab" em qualquer posição. Qual string ele ACEITA?',
+    pedagogy: 'Introduz autômatos de busca de padrão — aplicação direta em processamento de texto.',
+    hint: 'O autômato aceita qualquer string que CONTENHA "ab" em algum lugar!',
+    states: [
+      { id: 'q0', label: 'Nenhum',    x: 150, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Viu "a"',   x: 380, y: 220, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'Viu "ab" ✓',x: 610, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'a'   },
+      { from: 'q0', to: 'q0', label: 'b'   },
+      { from: 'q1', to: 'q2', label: 'b'   },
+      { from: 'q1', to: 'q1', label: 'a'   },
+      { from: 'q2', to: 'q2', label: 'a,b' },
+    ],
+    answer: '"xab" → contém "ab" ✓',
+    options: [
+      '"ba" → não contém "ab"',
+      '"aaa" → não contém "ab"',
+      '"xab" → contém "ab" ✓',
+      '"bbb" → não contém "ab"',
+    ],
+  },
+  {
+    id: 20, world: 4, name: 'Código Morse', difficulty: 4,
+    concept: 'Linguagem com alfabeto específico: "·" e "—" formam uma linguagem regular.',
+    story: 'O código Morse é uma linguagem formal! Autômatos podem reconhecê-la.',
+    question: 'Quais sequências este autômato ACEITA?',
+    pedagogy: 'Exercita reconhecimento com alfabeto real e múltiplos estados aceitadores.',
+    hint: 'Marque todos os caminhos que terminam em estado com CÍRCULO DUPLO!',
+    states: [
+      { id: 'q0', label: 'Início',     x: 130, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: '· (ponto)',  x: 350, y: 140, isInitial: false, isAccept: true  },
+      { id: 'q2', label: '— (traço)',  x: 350, y: 300, isInitial: false, isAccept: true  },
+      { id: 'q3', label: '·— (A) ✓',  x: 590, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: '·' },
+      { from: 'q0', to: 'q2', label: '—' },
+      { from: 'q1', to: 'q3', label: '—' },
+    ],
+    answer: '·, — e ·—',
+    options: ['Apenas ·', '· e —', '·, — e ·—', 'Nenhuma'],
+  },
+];
+
+export { world3, world4 };

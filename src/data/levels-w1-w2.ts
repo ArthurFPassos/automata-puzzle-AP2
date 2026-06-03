@@ -1,0 +1,226 @@
+import type { Level } from '@/types';
+
+// ── MUNDO 1 · ESTADOS ──────────────────────────────────────────────────────
+
+const world1: Level[] = [
+  {
+    id: 1, world: 1, name: 'O Primeiro Estado', difficulty: 1,
+    concept: 'Estado é uma situação em que um sistema pode estar num dado momento.',
+    story: 'Uma lâmpada só pode estar LIGADA ou DESLIGADA. Onde ela começa?',
+    question: 'Qual é o estado INICIAL da lâmpada?',
+    pedagogy: 'Apresenta "estado" como configuração instantânea de um sistema — o alicerce dos autômatos.',
+    hint: 'O estado inicial tem uma seta vindo "do nada". Procure-a no diagrama!',
+    states: [
+      { id: 'q0', label: 'Desligada', x: 190, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Ligada',    x: 500, y: 220, isInitial: false, isAccept: false },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'ligar'     },
+      { from: 'q1', to: 'q0', label: 'desligar'  },
+    ],
+    answer: 'Desligada',
+    options: ['Desligada', 'Ligada'],
+  },
+  {
+    id: 2, world: 1, name: 'Contando Estados', difficulty: 1,
+    concept: 'Um autômato pode ter vários estados distintos, cada um representando uma situação única.',
+    story: 'Uma TV moderna tem três situações: desligada, em espera e ligada.',
+    question: 'Quantos estados tem este autômato da TV?',
+    pedagogy: 'Reforça a contagem e distinção de estados como configurações únicas do sistema.',
+    hint: 'Cada círculo no diagrama é um estado. Conte os círculos!',
+    states: [
+      { id: 'q0', label: 'OFF',      x: 130, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Stand-by', x: 370, y: 140, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'ON',       x: 600, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'botão'   },
+      { from: 'q1', to: 'q2', label: 'botão'   },
+      { from: 'q2', to: 'q0', label: 'segurar' },
+    ],
+    answer: '3',
+    options: ['1', '2', '3', '4'],
+  },
+  {
+    id: 3, world: 1, name: 'Estado de Aceitação', difficulty: 2,
+    concept: 'Estado de aceitação (ou final): sinaliza que o autômato reconheceu uma entrada válida.',
+    story: 'Um pedido online passa por etapas: aguardando → processando → aprovado!',
+    question: 'Qual estado indica que o pedido foi APROVADO com sucesso?',
+    pedagogy: 'Introduz estados finais/aceitadores como destinos de sucesso — representados pelo círculo duplo.',
+    hint: 'Estados de aceitação têm CÍRCULO DUPLO no diagrama!',
+    states: [
+      { id: 'q0', label: 'Aguardando',  x: 130, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Processando', x: 380, y: 220, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'Aprovado ✓',  x: 620, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'enviar'   },
+      { from: 'q1', to: 'q2', label: 'confirmar'},
+      { from: 'q1', to: 'q0', label: 'cancelar' },
+    ],
+    answer: 'Aprovado ✓',
+    options: ['Aguardando', 'Processando', 'Aprovado ✓'],
+  },
+  {
+    id: 4, world: 1, name: 'Semáforo Cíclico', difficulty: 2,
+    concept: 'Estados podem ser cíclicos — o sistema retorna ao início infinitamente.',
+    story: 'O semáforo é um autômato clássico: verde → amarelo → vermelho → verde...',
+    question: 'Qual é o estado INICIAL do semáforo?',
+    pedagogy: 'Demonstra autômatos com estados em ciclo, relacionando teoria a sistemas do cotidiano.',
+    hint: 'A seta inicial aponta PARA o estado de partida — procure a seta vindo do vazio!',
+    states: [
+      { id: 'g', label: '🟢 Verde',    x: 190, y: 220, isInitial: true,  isAccept: false },
+      { id: 'y', label: '🟡 Amarelo',  x: 390, y: 220, isInitial: false, isAccept: false },
+      { id: 'r', label: '🔴 Vermelho', x: 590, y: 220, isInitial: false, isAccept: false },
+    ],
+    transitions: [
+      { from: 'g', to: 'y', label: 'tempo' },
+      { from: 'y', to: 'r', label: 'tempo' },
+      { from: 'r', to: 'g', label: 'tempo' },
+    ],
+    answer: '🟢 Verde',
+    options: ['🟢 Verde', '🟡 Amarelo', '🔴 Vermelho'],
+  },
+  {
+    id: 5, world: 1, name: 'Estado de Erro', difficulty: 3,
+    concept: 'Estado de erro (rejeição): o sistema falha e não aceita a entrada recebida.',
+    story: 'Um caixa eletrônico bloqueia após 3 senhas erradas. Esse é um ESTADO DE ERRO.',
+    question: 'Quantos estados de ERRO (rejeição) existem neste autômato?',
+    pedagogy: 'Introduz estados de rejeição e o tratamento de falhas em autômatos reais.',
+    hint: 'Estados de erro têm ✗ e NÃO possuem círculo duplo. Conte-os!',
+    states: [
+      { id: 'q0', label: 'Início',       x: 90,  y: 220, isInitial: true,  isAccept: false              },
+      { id: 'q1', label: 'Cartão OK',    x: 270, y: 220, isInitial: false, isAccept: false              },
+      { id: 'q2', label: 'Senha OK ✓',   x: 460, y: 130, isInitial: false, isAccept: true               },
+      { id: 'q3', label: 'Senha Errada', x: 460, y: 310, isInitial: false, isAccept: false, isError: true },
+      { id: 'q4', label: 'Bloqueado ✗',  x: 640, y: 310, isInitial: false, isAccept: false, isError: true },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'inserir'      },
+      { from: 'q1', to: 'q2', label: 'senha OK'     },
+      { from: 'q1', to: 'q3', label: 'senha errada' },
+      { from: 'q3', to: 'q4', label: '3ª tentativa' },
+      { from: 'q4', to: 'q0', label: 'reset'        },
+    ],
+    answer: '2',
+    options: ['1', '2', '3', '4'],
+  },
+];
+
+// ── MUNDO 2 · TRANSIÇÕES ───────────────────────────────────────────────────
+
+const world2: Level[] = [
+  {
+    id: 6, world: 2, name: 'A Seta Mágica', difficulty: 1,
+    concept: 'Transição: a seta que conecta dois estados quando um evento ocorre.',
+    story: 'Em um jogo, pressionar W faz o personagem andar. Esse botão é o EVENTO da transição.',
+    question: 'Qual evento causa a transição de "Parado" para "Andando"?',
+    pedagogy: 'Apresenta transições como conexões evento→mudança de estado, a base da função δ.',
+    hint: 'A transição é causada por uma AÇÃO ou ACONTECIMENTO — um evento!',
+    states: [
+      { id: 'q0', label: 'Parado',  x: 190, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Andando', x: 520, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [{ from: 'q0', to: 'q1', label: '?' }],
+    answer: 'pressionar W',
+    options: ['pressionar W', 'pressionar ESC', 'esperar 5s', 'nenhum evento'],
+  },
+  {
+    id: 7, world: 2, name: 'Seguindo o Caminho', difficulty: 2,
+    concept: 'Determinismo: cada evento em um estado leva a exatamente UM próximo estado.',
+    story: 'Você sai de casa. Cada decisão na rua te leva a um lugar diferente.',
+    question: 'Seguindo "sair → virar direita", onde você chega?',
+    pedagogy: 'Pratica o determinismo: δ(q, a) = q\' é sempre único num AFD.',
+    hint: 'Siga as setas na ordem: Casa →(sair)→ Rua →(virar direita)→ ?',
+    sequence: ['sair', 'virar direita'],
+    states: [
+      { id: 'q0', label: 'Casa',   x: 120, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Rua',    x: 320, y: 130, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'Escola', x: 560, y: 220, isInitial: false, isAccept: true  },
+      { id: 'q3', label: 'Praça',  x: 320, y: 310, isInitial: false, isAccept: false },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'sair'          },
+      { from: 'q1', to: 'q2', label: 'virar direita'  },
+      { from: 'q1', to: 'q3', label: 'virar esquerda' },
+      { from: 'q3', to: 'q2', label: 'continuar'      },
+    ],
+    answer: 'Escola',
+    options: ['Casa', 'Rua', 'Escola', 'Praça'],
+  },
+  {
+    id: 8, world: 2, name: 'Auto-Transição', difficulty: 2,
+    concept: 'Auto-transição (loop): um estado pode fazer transição para si mesmo.',
+    story: 'Enquanto você mantém o botão pressionado, o personagem continua "Correndo".',
+    question: 'Qual transição é uma AUTO-TRANSIÇÃO (loop)?',
+    pedagogy: 'Apresenta laços como transições válidas — essenciais para linguagens com repetição.',
+    hint: 'Uma auto-transição tem seta que SAI e RETORNA ao mesmo estado!',
+    states: [
+      { id: 'q0', label: 'Parado',   x: 200, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Correndo', x: 510, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'correr' },
+      { from: 'q1', to: 'q1', label: 'manter' },
+      { from: 'q1', to: 'q0', label: 'parar'  },
+    ],
+    answer: 'manter',
+    options: ['correr', 'manter', 'parar'],
+  },
+  {
+    id: 9, world: 2, name: 'Mapa do Tesouro', difficulty: 3,
+    concept: 'Múltiplos caminhos: sequências diferentes podem levar ao mesmo estado destino.',
+    story: 'Você precisa chegar ao tesouro. Há dois caminhos: pela floresta ou pela montanha.',
+    question: 'Qual sequência leva ao TESOURO?',
+    pedagogy: 'Exercita análise de caminhos alternativos — aluno verifica que dois caminhos convergem.',
+    hint: 'Ambos os caminhos chegam ao Rio. De lá, "atravessar" leva ao tesouro!',
+    states: [
+      { id: 'q0', label: 'Início',    x: 90,  y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'Floresta',  x: 280, y: 130, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'Montanha',  x: 280, y: 310, isInitial: false, isAccept: false },
+      { id: 'q3', label: 'Rio',       x: 470, y: 220, isInitial: false, isAccept: false },
+      { id: 'q4', label: 'Tesouro ✓', x: 650, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'norte'      },
+      { from: 'q0', to: 'q2', label: 'sul'        },
+      { from: 'q1', to: 'q3', label: 'leste'      },
+      { from: 'q2', to: 'q3', label: 'leste'      },
+      { from: 'q3', to: 'q4', label: 'atravessar' },
+    ],
+    answer: 'norte → leste → atravessar',
+    options: [
+      'norte → leste → atravessar',
+      'sul → norte → atravessar',
+      'norte → sul → leste',
+      'leste → norte → atravessar',
+    ],
+  },
+  {
+    id: 10, world: 2, name: 'Função de Transição δ', difficulty: 3,
+    concept: 'δ(q, a) = q\' : a função de transição mapeia (estado atual, evento) → próximo estado.',
+    story: 'A função δ (delta) é o coração do autômato. Ela define cada mudança de estado!',
+    question: 'Se δ(q1, b) = q2, o que acontece ao processar "b" estando em q1?',
+    pedagogy: 'Formaliza a função de transição com notação matemática — ponte para o estudo formal.',
+    hint: 'δ(q1, b) = q2 significa: "em q1, ao receber b, vá para q2"!',
+    states: [
+      { id: 'q0', label: 'q0', x: 150, y: 220, isInitial: true,  isAccept: false },
+      { id: 'q1', label: 'q1', x: 370, y: 220, isInitial: false, isAccept: false },
+      { id: 'q2', label: 'q2', x: 590, y: 220, isInitial: false, isAccept: true  },
+    ],
+    transitions: [
+      { from: 'q0', to: 'q1', label: 'a' },
+      { from: 'q1', to: 'q2', label: 'b' },
+      { from: 'q2', to: 'q0', label: 'a' },
+    ],
+    answer: 'O sistema vai para q2',
+    options: [
+      'O sistema vai para q0',
+      'O sistema vai para q1',
+      'O sistema vai para q2',
+      'Não há transição definida',
+    ],
+  },
+];
+
+export { world1, world2 };
