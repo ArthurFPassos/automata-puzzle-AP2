@@ -1,498 +1,333 @@
-import { useState, useEffect, useMemo } from 'react';
-import type { ProgressMap } from '@/types';
-import { getLevel } from '@/data/levels';
-import { getWorld } from '@/data/worlds';
-import { scoreToStars } from '@/utils/progress';
+import { useState } from 'react';
+import type { Level, World } from '@/types';
+import { ActivityRenderer } from '@/components/activities/ActivityRenderer';
 import { AutomatonViz } from '@/components/AutomatonViz';
-import { SequenceDisplay } from '@/components/SequenceDisplay';
 import { Stars } from '@/components/Stars';
-import { ProgressBar } from '@/components/ProgressBar';
 import { Particles } from '@/components/Particles';
-import { FONT_MONO } from '@/styles/tokens';
-
-type Phase = 'intro' | 'play' | 'result';
+import { activityHasOwnDiagram } from '@/lib/activities';
+import { HINT_COST, MIN_SCORE, START_SCORE, errorPenalty, scoreToStars } from '@/utils/progress';
+import { FONT_MONO, FONT_SANS, COLOR } from '@/styles/tokens';
 
 interface Props {
-  levelId:    number;
-  progress:   ProgressMap;
-  onComplete: (id: number, stars: number, score: number, noHint: boolean) => void;
-  onBack:     () => void;
+  level: Level;
+  world: World;
+  /** Salva o resultado; é chamado no momento do acerto. */
+  onComplete: (levelId: number, score: number, stars: number, noHint: boolean) => void;
+  /** Vai para a próxima fase (ausente se não houver próxima liberada). */
+  onNext?: () => void;
+  onReplay: () => void;
+  onBack: () => void;
 }
 
-export function GameScreen({ levelId, progress, onComplete, onBack }: Props) {
-  const level = useMemo(() => getLevel(levelId), [levelId]);
-  const world = useMemo(() => level ? getWorld(level.world) : undefined, [level]);
+type GamePhase = 'intro' | 'play' | 'result';
 
-  const [phase,       setPhase]       = useState<Phase>('intro');
-  const [selected,    setSelected]    = useState<string | null>(null);
-  const [score,       setScore]       = useState(100);
-  const [hintUsed,    setHintUsed]    = useState(false);
-  const [showHint,    setShowHint]    = useState(false);
-  const [wrongCount,  setWrongCount]  = useState(0);
-  const [shakeKey,    setShakeKey]    = useState(0);  // increment to re-trigger animation
-  const [isCorrect,   setIsCorrect]   = useState<boolean | null>(null);
-  const [isAutomatonFullscreen, setIsAutomatonFullscreen] = useState(false);
+export function GameScreen({ level, world, onComplete, onNext, onReplay, onBack }: Props) {
+  const [phase, setPhase]         = useState<GamePhase>('intro');
+  const [score, setScore]         = useState(START_SCORE);
+  const [errors, setErrors]       = useState(0);
+  const [hintUsed, setHintUsed]   = useState(false);
+  const [showHint, setShowHint]   = useState(false);
+  const [showStory, setShowStory] = useState(true);
+  const [locked, setLocked]       = useState(false);
+  const [feedback, setFeedback]   = useState<'correct' | 'wrong' | null>(null);
+  const [lastPenalty, setLastPenalty] = useState(0);
 
-  // Auto-advance from intro
-  useEffect(() => {
-    const t = setTimeout(() => setPhase('play'), 2200);
-    return () => clearTimeout(t);
-  }, []);
+  // atividades que já desenham o diagrama não ganham uma segunda cópia (que mostraria respostas)
+  const showDiagram = level.states.length > 0 && !activityHasOwnDiagram(level.activity);
+  const stars = scoreToStars(score);
 
-  if (!level || !world) return null;
-
-  const finalStars = scoreToStars(score);
-
-  // ── Handlers ────────────────────────────────────────────────────────────────
-
-  const handleAnswer = (opt: string) => {
-    if (phase !== 'play' || selected !== null) return;
-
-    const correct =
-      opt.toLowerCase().trim() === level.answer.toLowerCase().trim();
-
-    setSelected(opt);
-    setIsCorrect(correct);
-
+  const handleResult = (correct: boolean) => {
+    if (locked) return;
     if (correct) {
-      onComplete(levelId, finalStars, score, !hintUsed);
-      setTimeout(() => setPhase('result'), 1200);
-    } else {
-      setWrongCount(w => w + 1);
-      setScore(s => Math.max(s - 30, 10));
-      setShakeKey(k => k + 1);
+      setLocked(true);
+      setFeedback('correct');
+      // salva já: sair durante a comemoração ou pelo "Voltar ao mapa" não perde a fase
+      onComplete(level.id, score, scoreToStars(score), !hintUsed);
       setTimeout(() => {
-        setSelected(null);
-        setIsCorrect(null);
-      }, 900);
+        setFeedback(null);
+        setPhase('result');
+      }, 1600);
+    } else {
+      const penalty = Math.min(errorPenalty(hintUsed), Math.max(0, score - MIN_SCORE));
+      setScore(s => Math.max(MIN_SCORE, s - errorPenalty(hintUsed)));
+      setErrors(e => e + 1);
+      setLastPenalty(penalty);
+      setFeedback('wrong');
+      setTimeout(() => setFeedback(f => (f === 'wrong' ? null : f)), 1500);
     }
   };
 
   const handleHint = () => {
+    if (locked) return;
     if (!hintUsed) {
       setHintUsed(true);
-      setScore(s => Math.max(s - 20, 10));
+      setScore(s => Math.max(MIN_SCORE, s - HINT_COST));
     }
-    setShowHint(true);
+    setShowHint(h => !h);
   };
 
-  // ── Option styling ──────────────────────────────────────────────────────────
+  const badge = (
+    <div className="flex items-center gap-2 mb-4">
+      <span className="text-2xl" aria-hidden>{world.emoji}</span>
+      <span className="text-xs font-bold px-2 py-1 rounded-full"
+            style={{ fontFamily: FONT_MONO, background: `${world.color}22`, color: world.color }}>
+        {world.name} · Fase {level.id}
+      </span>
+    </div>
+  );
 
-  const optionStyle = (opt: string) => {
-    const sel = selected === opt;
-    if (sel && isCorrect === true)
-      return { borderColor: '#34D399', background: '#064E3B22', color: '#34D399' };
-    if (sel && isCorrect === false)
-      return { borderColor: '#F87171', background: '#7F1D1D22', color: '#F87171' };
-    return { borderColor: '#1E293B', background: '#0A0F1A', color: '#94A3B8' };
-  };
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // INTRO PHASE
-  // ─────────────────────────────────────────────────────────────────────────────
+  // ─── INTRO ────────────────────────────────────────────────────
   if (phase === 'intro') {
     return (
-      <div
-        className="min-h-screen flex flex-col items-center justify-center
-                   p-6 text-center relative overflow-hidden"
-        style={{ background: '#020817' }}
-      >
-        <Particles count={12} color={world.color} />
-
-        <div className="relative z-10 max-w-sm animate-slide-up">
-          <div className="text-5xl mb-4">{world.emoji}</div>
-
-          <div
-            className="text-xs text-slate-500 mb-1"
-            style={{ fontFamily: FONT_MONO }}
-          >
-            {world.name} · Fase {level.id}
-          </div>
-
-          <h2
-            className="text-2xl font-black text-white mb-4"
-            style={{ fontFamily: FONT_MONO }}
-          >
+      <div className="min-h-screen flex flex-col items-center justify-center p-6"
+           style={{ background: COLOR.base, fontFamily: FONT_SANS }}>
+        <div className="w-full max-w-lg">
+          {badge}
+          <h1 className="text-white font-black text-2xl mb-2" style={{ fontFamily: FONT_MONO }}>
             {level.name}
-          </h2>
+          </h1>
 
-          <div
-            className="rounded-2xl p-4 border border-slate-800 bg-slate-900/60 mb-4"
-          >
-            <div
-              className="text-xs font-bold mb-1"
-              style={{ fontFamily: FONT_MONO, color: world.color }}
-            >
-              💡 CONCEITO
-            </div>
-            <p className="text-slate-300 text-sm leading-relaxed">
-              {level.concept}
+          <div className="rounded-2xl border p-4 mb-5" style={{ borderColor: COLOR.border, background: COLOR.card }}>
+            <p className="text-xs font-bold mb-1" style={{ fontFamily: FONT_MONO, color: world.color }}>
+              📖 CONTEXTO
             </p>
+            <p className="text-slate-200 text-sm leading-relaxed">{level.story}</p>
           </div>
 
-          <div className="rounded-2xl p-4 border border-slate-800/50 bg-slate-900/30">
-            <p className="text-slate-400 text-sm italic">"{level.story}"</p>
+          <div className="rounded-xl border px-4 py-2 mb-6" style={{ borderColor: `${world.color}44`, background: `${world.color}11` }}>
+            <span className="text-xs font-bold" style={{ fontFamily: FONT_MONO, color: world.color }}>
+              🧠 {level.concept}
+            </span>
           </div>
-
-          {/* Pulsing dots */}
-          <div className="mt-6 flex gap-2 justify-center">
-            {[0, 1, 2].map(i => (
-              <div
-                key={i}
-                className="w-2 h-2 rounded-full"
-                style={{
-                  background:       world.color,
-                  animation:        `pulse-particle 1.2s ${i * 0.3}s ease-in-out infinite`,
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ─────────────────────────────────────────────────────────────────────────────
-  // RESULT PHASE
-  // ─────────────────────────────────────────────────────────────────────────────
-  if (phase === 'result') {
-    const old = progress[levelId];
-    return (
-      <div
-        className="min-h-screen flex flex-col items-center justify-center
-                   p-6 text-center relative overflow-hidden"
-        style={{ background: '#020817' }}
-      >
-        <Particles count={14} color={world.color} />
-
-        <div className="relative z-10 max-w-sm animate-pop-in">
-          <div
-            className="text-6xl mb-3"
-            style={{ filter: 'drop-shadow(0 0 20px rgba(52,211,153,0.5))' }}
-          >
-            🎉
-          </div>
-          <h2
-            className="text-3xl font-black text-white mb-2"
-            style={{ fontFamily: FONT_MONO }}
-          >
-            CORRETO!
-          </h2>
-
-          {/* Stars */}
-          <div className="flex justify-center gap-1 mb-2">
-            {[1, 2, 3].map(s => (
-              <span
-                key={s}
-                className={`text-4xl transition-all duration-500 ${
-                  s <= finalStars ? 'opacity-100 scale-110' : 'opacity-15'
-                }`}
-                style={{ transitionDelay: `${s * 150}ms` }}
-              >
-                ⭐
-              </span>
-            ))}
-          </div>
-
-          <div
-            className="text-slate-400 text-sm mb-6"
-            style={{ fontFamily: FONT_MONO }}
-          >
-            {score} pontos
-          </div>
-
-          {/* Learning summary */}
-          <div
-            className="rounded-2xl p-4 border mb-4 text-left"
-            style={{ background: '#0F172A', borderColor: `${world.color}33` }}
-          >
-            <div
-              className="text-xs font-bold mb-2"
-              style={{ fontFamily: FONT_MONO, color: world.color }}
-            >
-              ✓ O QUE VOCÊ APRENDEU
-            </div>
-            <p className="text-slate-300 text-sm">{level.concept}</p>
-
-            <div className="mt-3 pt-3 border-t border-slate-800">
-              <div
-                className="text-xs text-slate-600 mb-1"
-                style={{ fontFamily: FONT_MONO }}
-              >
-                OBJETIVO PEDAGÓGICO (BNCC EF09CO03)
-              </div>
-              <p className="text-slate-500 text-xs">{level.pedagogy}</p>
-            </div>
-          </div>
-
-          {/* Keep best note */}
-          {old && old.stars > finalStars && (
-            <div
-              className="text-amber-400 text-xs mb-4"
-              style={{ fontFamily: FONT_MONO }}
-            >
-              Seu melhor: ⭐{old.stars} estrelas foi mantido!
-            </div>
-          )}
 
           <button
-            onClick={onBack}
-            className="w-full py-4 rounded-2xl font-black text-white text-lg
-                       transition-all hover:scale-105 active:scale-95"
-            style={{
-              fontFamily: FONT_MONO,
-              background: `linear-gradient(135deg,${world.color}CC,${world.accent}CC)`,
-            }}
+            type="button"
+            autoFocus
+            onClick={() => setPhase('play')}
+            className="w-full py-4 rounded-2xl font-black text-base transition-all hover:scale-[1.02] active:scale-[0.98]"
+            style={{ fontFamily: FONT_MONO, background: `linear-gradient(135deg,${world.color}DD,${world.accent}AA)`, color: '#020817' }}
           >
-            PRÓXIMA FASE →
+            COMEÇAR ▶
+          </button>
+          <button
+            type="button"
+            onClick={onBack}
+            className="w-full mt-3 text-slate-400 text-xs hover:text-slate-200"
+            style={{ fontFamily: FONT_MONO }}
+          >
+            ← Voltar ao mapa
           </button>
         </div>
       </div>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────────
-  // PLAY PHASE
-  // ─────────────────────────────────────────────────────────────────────────────
+  // ─── RESULT ───────────────────────────────────────────────────
+  if (phase === 'result') {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center p-6"
+           style={{ background: COLOR.base, fontFamily: FONT_SANS }}>
+        <div className="w-full max-w-lg flex flex-col items-center gap-5">
+          <Stars count={stars} size="text-4xl" />
+
+          <h1 className="text-white font-black text-2xl text-center" style={{ fontFamily: FONT_MONO }}>
+            {stars === 3 ? '🏆 Perfeito!' : stars === 2 ? '⭐ Muito bem!' : '✓ Concluído!'}
+          </h1>
+
+          <div className="w-full rounded-2xl border p-5" style={{ borderColor: COLOR.border, background: COLOR.card }}>
+            <dl className="grid grid-cols-3 gap-4 text-center mb-4">
+              {[
+                { label: 'PONTUAÇÃO', value: score },
+                { label: 'ERROS', value: errors },
+                { label: 'ESTRELAS', value: `${stars}/3` },
+              ].map(s => (
+                <div key={s.label} className="flex flex-col-reverse">
+                  <dt className="text-[11px] text-slate-400" style={{ fontFamily: FONT_MONO }}>{s.label}</dt>
+                  <dd className="text-2xl font-black" style={{ fontFamily: FONT_MONO, color: world.color }}>{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="border-t pt-3" style={{ borderColor: COLOR.border }}>
+              <p className="text-[11px] font-bold mb-1" style={{ fontFamily: FONT_MONO, color: world.color }}>
+                💡 O QUE VOCÊ APRENDEU
+              </p>
+              <p className="text-slate-200 text-sm leading-relaxed">{level.summary}</p>
+            </div>
+
+            {stars < 3 && (
+              <p className="text-slate-400 text-xs mt-3">
+                Para 3 estrelas: conclua sem erros e sem usar a dica.
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            autoFocus
+            onClick={onNext ?? onBack}
+            className="w-full py-4 rounded-2xl font-black text-base transition-all hover:scale-[1.02] active:scale-[0.98]"
+            style={{ fontFamily: FONT_MONO, background: `linear-gradient(135deg,${world.color}DD,${world.accent}AA)`, color: '#020817' }}
+          >
+            {onNext ? 'PRÓXIMA FASE →' : 'VOLTAR AO MAPA'}
+          </button>
+
+          <div className="flex gap-6">
+            <button type="button" onClick={onReplay} className="text-slate-400 text-xs hover:text-slate-200" style={{ fontFamily: FONT_MONO }}>
+              ↻ Jogar de novo
+            </button>
+            {onNext && (
+              <button type="button" onClick={onBack} className="text-slate-400 text-xs hover:text-slate-200" style={{ fontFamily: FONT_MONO }}>
+                ← Voltar ao mapa
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ─── PLAY ─────────────────────────────────────────────────────
   return (
-    <div
-      className="min-h-screen flex flex-col"
-      style={{ background: '#020817' }}
-    >
-      {/* Wrong-answer shake overlay */}
-      {shakeKey > 0 && (
+    <div className="min-h-screen flex flex-col" style={{ background: COLOR.base, fontFamily: FONT_SANS }}>
+      {feedback === 'correct' && <Particles />}
+
+      {/* Feedback local, sem imagens externas */}
+      {feedback && (
         <div
-          key={shakeKey}
-          className="fixed inset-0 z-40 pointer-events-none rounded-none animate-shake"
-          style={{ border: '3px solid #F87171' }}
-        />
+          className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none"
+          style={{ background: feedback === 'correct' ? 'rgba(6,78,59,0.35)' : 'rgba(120,53,15,0.30)' }}
+          role="status"
+          aria-live="assertive"
+        >
+          <div className="flex flex-col items-center gap-3 animate-pop-in">
+            <div
+              className="w-28 h-28 rounded-full flex items-center justify-center text-6xl font-black shadow-2xl"
+              style={{
+                fontFamily: FONT_MONO,
+                background: feedback === 'correct' ? '#064E3B' : '#78350F',
+                color: feedback === 'correct' ? '#6EE7B7' : '#FCD34D',
+                border: `4px solid ${feedback === 'correct' ? '#34D399' : '#F59E0B'}`,
+              }}
+              aria-hidden
+            >
+              {feedback === 'correct' ? '✓' : '↺'}
+            </div>
+            <span
+              className="text-xl font-black px-5 py-2 rounded-xl text-center"
+              style={{
+                fontFamily: FONT_MONO,
+                background: feedback === 'correct' ? '#064E3B' : '#78350F',
+                color: feedback === 'correct' ? '#6EE7B7' : '#FDE68A',
+                border: `2px solid ${feedback === 'correct' ? '#34D399' : '#F59E0B'}`,
+              }}
+            >
+              {feedback === 'correct' ? 'Correto!' : 'Ainda não. Revise e tente de novo!'}
+            </span>
+            {feedback === 'wrong' && lastPenalty > 0 && (
+              <span className="text-amber-200 text-sm" style={{ fontFamily: FONT_MONO }}>−{lastPenalty} pontos</span>
+            )}
+          </div>
+        </div>
       )}
 
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-3
-                      border-b border-slate-800/60">
+      {/* Barra superior */}
+      <div className="sticky top-0 z-20 flex items-center gap-3 px-4 py-3 border-b"
+           style={{ borderColor: COLOR.border, background: COLOR.base }}>
         <button
+          type="button"
           onClick={onBack}
-          className="w-8 h-8 rounded-lg bg-slate-900 flex items-center
-                     justify-center text-slate-400 hover:text-white transition-colors"
+          aria-label="Voltar ao mapa"
+          title="Voltar ao mapa"
+          className="w-9 h-9 rounded-lg border flex items-center justify-center text-slate-300 hover:text-white shrink-0"
+          style={{ borderColor: COLOR.borderMid }}
         >
-          ✕
+          ←
         </button>
 
-        <span
-          className="text-xs text-slate-500"
-          style={{ fontFamily: FONT_MONO }}
-        >
-          {world.emoji} {level.name}
-        </span>
-
-        <span
-          className="text-yellow-400 font-black text-sm"
-          style={{ fontFamily: FONT_MONO }}
-        >
-          {score} pts
-        </span>
-      </div>
-
-      {/* Score bar */}
-      <ProgressBar
-        value={score}
-        max={100}
-        color={score >= 70 ? '#34D399' : score >= 40 ? '#FBBF24' : '#F87171'}
-        height={3}
-      />
-
-      {/* Scrollable play area */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4">
-
-        {/* Question */}
-        <div className="rounded-2xl px-4 py-3 border border-slate-800 bg-slate-900/50">
-          <div
-            className="text-xs font-bold mb-1"
-            style={{ fontFamily: FONT_MONO, color: world.color }}
-          >
-            ❓ QUESTÃO
+        <div className="flex-1 min-w-0">
+          <div className="flex justify-between gap-2 text-[11px] text-slate-300 mb-0.5" style={{ fontFamily: FONT_MONO }}>
+            <span className="truncate">{world.emoji} {world.name} · {level.name}</span>
+            <span className="shrink-0">{score} pts</span>
           </div>
-          <p className="text-white text-sm font-medium leading-relaxed">
-            {level.question}
-          </p>
-        </div>
-
-        {/* Sequence */}
-        {level.sequence && (
-          <SequenceDisplay sequence={level.sequence} />
-        )}
-
-        {/* Automaton */}
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/30 overflow-hidden">
-          <div className="px-4 pt-3 pb-1 flex items-center justify-between">
-            <span
-              className="text-xs text-slate-600"
-              style={{ fontFamily: FONT_MONO }}
-            >
-              δ : AUTÔMATO FINITO DETERMINÍSTICO
-            </span>
-            <div className="flex gap-1">
-              {Array.from({ length: 5 }, (_, i) => (
-                <div
-                  key={i}
-                  className="w-2 h-2 rounded-full"
-                  style={{
-                    background:
-                      i < level.difficulty ? world.color : '#1E293B',
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-          <AutomatonViz 
-            level={level} 
-            isFullscreen={isAutomatonFullscreen}
-            onToggleFullscreen={() => setIsAutomatonFullscreen(!isAutomatonFullscreen)}
-          />
-        </div>
-
-        {/* Concept card */}
-        <div
-          className="flex items-start gap-3 rounded-xl p-3 border"
-          style={{
-            background:  `${world.color}08`,
-            borderColor: `${world.color}25`,
-          }}
-        >
-          <span className="text-lg" style={{ color: world.color }}>💡</span>
-          <div>
+          <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden" aria-hidden>
             <div
-              className="text-xs font-bold mb-0.5"
-              style={{ fontFamily: FONT_MONO, color: world.color }}
-            >
-              CONCEITO
-            </div>
-            <p className="text-slate-300 text-xs leading-relaxed">
-              {level.concept}
-            </p>
+              className="h-full rounded-full transition-all duration-500"
+              style={{ width: `${score}%`, background: `linear-gradient(90deg,${world.color},${world.accent})` }}
+            />
           </div>
         </div>
 
-        {/* Hint */}
-        {showHint && (
-          <div className="flex items-start gap-3 rounded-xl p-3 border
-                         border-amber-800/40 bg-amber-950/20 animate-slide-up">
-            <span className="text-lg">🔦</span>
-            <div>
-              <div
-                className="text-xs font-bold mb-0.5 text-amber-400"
-                style={{ fontFamily: FONT_MONO }}
-              >
-                DICA
-              </div>
-              <p className="text-amber-300 text-xs leading-relaxed">
-                {level.hint}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Options */}
-        <div className="flex flex-col gap-2">
-          <div
-            className="text-xs text-slate-500 mb-1"
-            style={{ fontFamily: FONT_MONO }}
-          >
-            ESCOLHA SUA RESPOSTA:
-          </div>
-
-          {level.options.map((opt, oi) => (
-            <button
-              key={oi}
-              onClick={() => handleAnswer(opt)}
-              disabled={phase !== 'play' || selected !== null}
-              className="w-full text-left px-4 py-3 rounded-xl border
-                         transition-all duration-200 text-sm
-                         hover:scale-[1.01] active:scale-[0.99]
-                         disabled:cursor-not-allowed"
-              style={{ fontFamily: FONT_MONO, ...optionStyle(opt) }}
-            >
-              <span className="mr-2 opacity-50">
-                {String.fromCharCode(65 + oi)}.
-              </span>
-              {opt}
-            </button>
-          ))}
-        </div>
-
-        {/* Hint button */}
-        {!showHint && (
-          <button
-            onClick={handleHint}
-            className="w-full py-2.5 rounded-xl border border-slate-800
-                       text-slate-500 text-xs
-                       hover:border-slate-600 hover:text-slate-400 transition-all"
-            style={{ fontFamily: FONT_MONO }}
-          >
-            🔦 Mostrar dica {!hintUsed && '(−20 pts)'}
-          </button>
-        )}
-
-        {/* Error counter */}
-        {wrongCount > 0 && selected === null && (
-          <div
-            className="text-center text-red-400 text-xs"
-            style={{ fontFamily: FONT_MONO }}
-          >
-            ❌ Tente novamente! ({wrongCount} erro{wrongCount > 1 ? 's' : ''})
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      <div className="px-4 py-3 border-t border-slate-800/60 flex
-                      items-center justify-between">
-        <span className="text-xs text-slate-700" style={{ fontFamily: FONT_MONO }}>
-          BNCC · EF09CO03
-        </span>
-        <span className="text-xs text-slate-700" style={{ fontFamily: FONT_MONO }}>
-          {wrongCount === 0 ? 'Sem erros ainda!' : `${wrongCount} erro(s)`}
-        </span>
-      </div>
-
-      {/* Automaton Fullscreen Overlay */}
-      {isAutomatonFullscreen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/80 flex flex-col"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsAutomatonFullscreen(false);
+        <button
+          type="button"
+          onClick={handleHint}
+          disabled={locked}
+          aria-label={hintUsed ? 'Mostrar ou esconder a dica' : `Ver dica (custa ${HINT_COST} pontos)`}
+          aria-expanded={showHint}
+          title={hintUsed ? 'Dica' : `Ver dica (−${HINT_COST} pts)`}
+          className="w-9 h-9 rounded-lg border flex items-center justify-center text-sm shrink-0 transition-all disabled:opacity-40"
+          style={{
+            borderColor: hintUsed ? '#D97706' : COLOR.borderMid,
+            background: hintUsed ? '#D9780611' : 'transparent',
+            color: hintUsed ? '#FCD34D' : COLOR.dim,
           }}
         >
-          {/* Header */}
-          <div className="px-6 py-4 border-b border-slate-700 flex items-center justify-between bg-slate-900/50">
-            <span
-              className="text-sm text-slate-400"
-              style={{ fontFamily: FONT_MONO }}
-            >
-              {world.emoji} {level.name} · δ: AUTÔMATO FINITO DETERMINÍSTICO
-            </span>
-            <button
-              onClick={() => setIsAutomatonFullscreen(false)}
-              className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700
-                         flex items-center justify-center text-slate-300 hover:text-white transition-colors"
-            >
-              ✕
-            </button>
-          </div>
+          💡
+        </button>
+      </div>
 
-          {/* Fullscreen Content */}
-          <div className="flex-1 p-6 overflow-auto flex items-center justify-center">
-            <div className="w-full" style={{ maxWidth: '90vw' }}>
-              <AutomatonViz 
-                level={level}
-                isFullscreen={true}
-                onToggleFullscreen={() => setIsAutomatonFullscreen(false)}
-              />
-            </div>
-          </div>
+      <div className="flex-1 flex flex-col gap-4 p-4 pb-8 max-w-2xl mx-auto w-full">
+        {/* Contexto da fase, disponível durante todo o jogo */}
+        <div className="rounded-2xl border" style={{ borderColor: COLOR.border, background: COLOR.card }}>
+          <button
+            type="button"
+            onClick={() => setShowStory(s => !s)}
+            aria-expanded={showStory}
+            className="w-full flex items-center justify-between px-4 py-2 text-left"
+          >
+            <span className="text-[11px] font-bold" style={{ fontFamily: FONT_MONO, color: world.color }}>
+              📖 CONTEXTO · {level.concept}
+            </span>
+            <span className="text-slate-400 text-xs" aria-hidden>{showStory ? '▲' : '▼'}</span>
+          </button>
+          {showStory && (
+            <p className="px-4 pb-3 text-slate-200 text-sm leading-relaxed">{level.story}</p>
+          )}
         </div>
-      )}
+
+        {showHint && (
+          <div className="rounded-2xl border px-4 py-3" style={{ borderColor: '#D9780644', background: '#D9780611' }}>
+            <p className="text-[11px] font-bold mb-1" style={{ fontFamily: FONT_MONO, color: '#FCD34D' }}>
+              💡 DICA (−{HINT_COST} pts)
+            </p>
+            <p className="text-amber-100 text-sm leading-relaxed">{level.hint}</p>
+          </div>
+        )}
+
+        {showDiagram && (
+          <div className="rounded-2xl border overflow-hidden" style={{ borderColor: COLOR.border }}>
+            <AutomatonViz
+              automaton={{ states: level.states, transitions: level.transitions }}
+              allowFullscreen
+              accentColor={world.color}
+            />
+          </div>
+        )}
+
+        <ActivityRenderer
+          activity={level.activity}
+          level={level}
+          worldColor={world.color}
+          onResult={handleResult}
+          locked={locked}
+        />
+
+        {errors > 0 && (
+          <div className="text-center text-xs text-slate-400" style={{ fontFamily: FONT_MONO }}>
+            {errors} erro(s) · {score} pts restantes
+          </div>
+        )}
+      </div>
     </div>
   );
 }

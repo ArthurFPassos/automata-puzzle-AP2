@@ -7,9 +7,10 @@ export const COLOR = {
   card2:      '#0A0F1A',
   border:     '#1E293B',
   borderMid:  '#334155',
+  /** Só para bordas e ícones desativados (contraste baixo para texto). */
   muted:      '#475569',
+  /** Texto secundário: contraste de 7:1 sobre o fundo. */
   dim:        '#94A3B8',
-  sub:        '#64748B',
   white:      '#F8FAFC',
 };
 
@@ -17,14 +18,19 @@ export const STATE_COLORS = {
   normal:  { fill: '#1E3A8A', stroke: '#3B82F6' },
   accept:  { fill: '#064E3B', stroke: '#34D399' },
   error:   { fill: '#7F1D1D', stroke: '#F87171' },
-  initial: { fill: '#1E3A8A', stroke: '#3B82F6' },
-  active:  { fill: '#D97706', stroke: '#FCD34D' },
+  active:  { fill: '#B45309', stroke: '#FCD34D' },
+};
+
+export const EDGE_COLORS = {
+  base:      '#64748B',
+  label:     '#CBD5E1',
+  correct:   '#34D399',
+  incorrect: '#F87171',
+  initial:   '#94A3B8',
 };
 
 export const SVG = {
-  W: 760,
-  H: 460,
-  R: 34,           // state radius
-  LOOP_R: 22,      // self-loop radius
-  CURVE_OFFSET: 42, // curve offset for bidirectional arrows
+  R: 34,            // raio do estado
+  LOOP_R: 22,       // raio do laço
+  CURVE_OFFSET: 42, // curvatura das setas de ida e volta
 };

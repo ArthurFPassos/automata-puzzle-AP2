@@ -1,27 +1,24 @@
-import { useState, useCallback } from 'react';
-import type { ProgressMap, LevelProgress } from '@/types';
-import { loadProgress, saveProgress, mergeProgress } from '@/utils/progress';
+import { useCallback, useEffect, useState } from 'react';
+import type { ProgressMap } from '@/types';
+import { LEVEL_IDS } from '@/data/levels';
+import { loadLevelProgress, mergeLevelResult, saveLevelProgress } from '@/utils/progress';
 
 export function useProgress() {
-  const [progress, setProgress] = useState<ProgressMap>(loadProgress);
+  const [progress, setProgress] = useState<ProgressMap>(() => loadLevelProgress(LEVEL_IDS));
+
+  // grava fora do "updater" do setState (que o React pode chamar duas vezes)
+  useEffect(() => {
+    saveLevelProgress(progress);
+  }, [progress]);
 
   const completeLevel = useCallback(
-    (levelId: number, entry: LevelProgress): ProgressMap => {
-      let next: ProgressMap = {};
-      setProgress(prev => {
-        next = mergeProgress(prev, levelId, entry);
-        saveProgress(next);
-        return next;
-      });
-      return next;
+    (levelId: number, score: number, stars: number, noHint: boolean) => {
+      setProgress(prev => mergeLevelResult(prev, levelId, { completed: true, score, stars, noHint }));
     },
     [],
   );
 
-  const resetProgress = useCallback(() => {
-    setProgress({});
-    saveProgress({});
-  }, []);
+  const resetProgress = useCallback(() => setProgress({}), []);
 
   return { progress, completeLevel, resetProgress };
 }

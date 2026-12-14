@@ -1,156 +1,125 @@
-import { useState, useEffect } from 'react';
-import { Particles } from '@/components/Particles';
-import { FONT_MONO, FONT_SANS } from '@/styles/tokens';
+import type { Screen, World, ProgressMap } from '@/types';
+import { ALL_LEVELS, LEVEL_IDS, getLevelsByWorld } from '@/data/levels';
+import { countCompleted } from '@/utils/progress';
+import { isWorldUnlocked } from '@/utils/unlock';
+import { ProgressBar } from '@/components/ProgressBar';
+import { FONT_MONO, FONT_SANS, COLOR } from '@/styles/tokens';
 
 interface Props {
-  onPlay:          () => void;
-  totalStars:      number;
-  totalCompleted:  number;
+  worlds: World[];
+  progress: ProgressMap;
+  onSelectWorld: (id: number) => void;
+  onNavigate: (s: Screen) => void;
+  onBack: () => void;
 }
 
-export function SplashScreen({ onPlay, totalStars, totalCompleted }: Props) {
-  const [visible, setVisible] = useState(false);
-  useEffect(() => { setTimeout(() => setVisible(true), 80); }, []);
+/** Tela de escolha de mundo. */
+export function SplashScreen({ worlds, progress, onSelectWorld, onNavigate, onBack }: Props) {
+  const totalLevels    = ALL_LEVELS.length;
+  const completedCount = countCompleted(progress, LEVEL_IDS);
+
+  const navButton = 'flex-1 py-3 rounded-xl border text-sm font-bold transition-all hover:scale-[1.01]';
+  const navStyle = { fontFamily: FONT_MONO, borderColor: COLOR.borderMid, color: '#CBD5E1' };
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center
-                 relative overflow-hidden"
-      style={{
-        background:
-          'radial-gradient(ellipse at 60% 40%, #0F172A 0%, #020817 100%)',
-      }}
-    >
-      <Particles count={18} color="#3B82F6" />
-
-      {/* Grid decoration */}
-      <svg className="absolute inset-0 w-full h-full opacity-[0.03] pointer-events-none">
-        <defs>
-          <pattern
-            id="splashGrid" width={64} height={64}
-            patternUnits="userSpaceOnUse"
-          >
-            <path
-              d="M 64 0 L 0 0 0 64"
-              fill="none" stroke="#60A5FA" strokeWidth={0.5}
-            />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#splashGrid)" />
-      </svg>
-
-      {/* Content */}
-      <div
-        className={`relative z-10 flex flex-col items-center text-center
-                    transition-all duration-700
-                    ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
-      >
-        {/* Logo */}
-        <div className="relative mb-5">
-          <div
-            className="w-24 h-24 rounded-3xl flex items-center justify-center
-                       text-5xl shadow-2xl"
-            style={{
-              background:
-                'linear-gradient(135deg, #1D4ED8, #0F766E)',
-              boxShadow: '0 0 60px rgba(59,130,246,0.4)',
-            }}
-          >
-            🤖
-          </div>
-          <div
-            className="absolute -top-1 -right-1 w-7 h-7 rounded-full
-                       bg-emerald-400 flex items-center justify-center
-                       text-xs font-black text-black"
-          >
-            Σ
-          </div>
-        </div>
-
-        {/* Title */}
-        <h1
-          style={{
-            fontFamily:   FONT_MONO,
-            fontSize:     52,
-            fontWeight:   900,
-            color:        'white',
-            lineHeight:   1,
-            letterSpacing: -2,
-            textShadow:   '0 0 50px rgba(96,165,250,0.5)',
-          }}
+    <div className="min-h-screen flex flex-col" style={{ background: COLOR.base, fontFamily: FONT_SANS }}>
+      <div className="px-6 pt-10 pb-6 text-center relative">
+        <button
+          type="button"
+          onClick={onBack}
+          className="absolute left-4 top-4 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all hover:scale-[1.02]"
+          style={{ fontFamily: FONT_MONO, borderColor: COLOR.borderMid, color: '#CBD5E1', background: COLOR.card2 }}
         >
-          AUTOMATA
+          ← Voltar
+        </button>
+        <div className="text-5xl mb-3" aria-hidden>🤖</div>
+        <h1 className="text-3xl font-black text-white mb-1" style={{ fontFamily: FONT_MONO }}>
+          Automata Puzzle
         </h1>
-        <h2
-          style={{
-            fontFamily:   FONT_MONO,
-            fontSize:     36,
-            fontWeight:   900,
-            lineHeight:   1.1,
-            letterSpacing: -1,
-            background:
-              'linear-gradient(90deg, #34D399, #60A5FA, #A78BFA)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor:  'transparent',
-          }}
-        >
-          PUZZLE
-        </h2>
-
-        <p
-          className="text-slate-400 mt-3 text-sm max-w-[260px]"
-          style={{ fontFamily: FONT_SANS }}
-        >
-          Aprenda Autômatos Finitos de forma visual, interativa e divertida.
+        <p className="text-slate-300 text-sm" style={{ fontFamily: FONT_MONO }}>
+          Aprenda autômatos finitos jogando
         </p>
-
-        {/* Stats for returning players */}
-        {totalCompleted > 0 && (
-          <div className="mt-4 flex gap-4 text-center">
-            <div className="px-4 py-2 rounded-xl border border-slate-800 bg-slate-900/50">
-              <div className="text-yellow-400 text-lg font-black">
-                ⭐ {totalStars}
-              </div>
-              <div className="text-slate-500 text-xs">estrelas</div>
+        {completedCount > 0 && (
+          <div className="mt-4 max-w-lg mx-auto">
+            <div className="flex justify-between text-xs text-slate-300 mb-1" style={{ fontFamily: FONT_MONO }}>
+              <span>Progresso geral</span><span>{completedCount}/{totalLevels} fases</span>
             </div>
-            <div className="px-4 py-2 rounded-xl border border-slate-800 bg-slate-900/50">
-              <div className="text-blue-400 text-lg font-black">
-                ✓ {totalCompleted}
-              </div>
-              <div className="text-slate-500 text-xs">fases</div>
-            </div>
+            <ProgressBar
+              value={completedCount}
+              max={totalLevels}
+              height={8}
+              color="linear-gradient(90deg,#6EE7B7,#60A5FA,#F87171)"
+              label="Progresso geral"
+            />
           </div>
         )}
+      </div>
 
-        {/* CTA */}
-        <button
-          onClick={onPlay}
-          className="mt-8 px-12 py-4 rounded-2xl font-black text-white text-xl
-                     transition-all duration-200 hover:scale-105 active:scale-95"
-          style={{
-            fontFamily: FONT_MONO,
-            background: 'linear-gradient(135deg, #1D4ED8, #0F766E)',
-            boxShadow:  '0 4px 30px rgba(59,130,246,0.35)',
-          }}
-        >
-          {totalCompleted > 0 ? '▶ CONTINUAR' : '▶ JOGAR'}
+      <div className="flex flex-col gap-3 px-4 pb-4 max-w-lg mx-auto w-full">
+        {worlds.map((w, i) => {
+          const levels = getLevelsByWorld(w.id);
+          const done   = countCompleted(progress, levels.map(l => l.id));
+          const locked = !isWorldUnlocked(w.id, progress);
+          const isNew  = done === 0 && !locked;
+
+          return (
+            <button
+              type="button"
+              key={w.id}
+              onClick={() => !locked && onSelectWorld(w.id)}
+              disabled={locked}
+              aria-label={locked
+                ? `${w.name}, bloqueado: complete o ${worlds[i - 1]?.name ?? 'mundo anterior'}`
+                : `${w.name}: ${w.subtitle}, ${done} de ${levels.length} fases`}
+              className="w-full rounded-2xl border p-4 text-left transition-all hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+              style={{ borderColor: locked ? COLOR.borderMid : w.color + '55', background: locked ? COLOR.card2 : `${w.color}0D` }}
+            >
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0"
+                     style={{ background: `${w.color}22` }} aria-hidden>
+                  {locked ? '🔒' : w.emoji}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-0.5">
+                    <span className="text-white font-black text-base" style={{ fontFamily: FONT_MONO }}>{w.name}</span>
+                    {isNew && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full"
+                            style={{ fontFamily: FONT_MONO, background: `${w.color}33`, color: w.color }}>NOVO</span>
+                    )}
+                  </div>
+                  <p className="text-sm font-bold mb-0.5" style={{ color: w.color }}>{w.subtitle}</p>
+                  <p className="text-slate-300 text-xs truncate" style={{ fontFamily: FONT_MONO }}>
+                    {locked ? `Complete o ${worlds[i - 1]?.name ?? 'mundo anterior'} para abrir` : w.mechanicLabel}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="font-black text-lg" style={{ fontFamily: FONT_MONO, color: w.color }}>
+                    {done}/{levels.length}
+                  </div>
+                  <div className="text-[11px] text-slate-400" style={{ fontFamily: FONT_MONO }}>fases</div>
+                </div>
+              </div>
+
+              {done > 0 && (
+                <div className="mt-3">
+                  <ProgressBar value={done} max={levels.length} color={w.color} label={`Progresso do ${w.name}`} />
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="px-4 pb-6 flex gap-2 max-w-lg mx-auto w-full">
+        <button type="button" onClick={() => onNavigate('flashcards')} className={navButton} style={navStyle}>
+          📚 Flashcards
         </button>
-
-        {/* Tags */}
-        <div className="mt-6 flex flex-wrap gap-2 justify-center">
-          {['30 Níveis', '6 Mundos', 'AFD · AFND', 'BNCC EF09CO03', '9º Ano'].map(
-            tag => (
-              <span
-                key={tag}
-                className="px-3 py-1 rounded-full text-xs border
-                           border-slate-800 text-slate-500"
-                style={{ fontFamily: FONT_MONO }}
-              >
-                {tag}
-              </span>
-            ),
-          )}
-        </div>
+        <button type="button" onClick={() => onNavigate('training')} className={navButton} style={navStyle}>
+          🎯 Treino
+        </button>
+        <button type="button" onClick={() => onNavigate('achievements')} className={navButton} style={navStyle}>
+          🏅 Conquistas
+        </button>
       </div>
     </div>
   );

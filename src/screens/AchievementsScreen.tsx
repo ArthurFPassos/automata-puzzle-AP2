@@ -1,66 +1,74 @@
 import type { ProgressMap } from '@/types';
 import { ACHIEVEMENTS } from '@/data/achievements';
-import { FONT_MONO } from '@/styles/tokens';
+import { FONT_MONO, FONT_SANS, COLOR } from '@/styles/tokens';
 
-interface Props {
-  progress: ProgressMap;
-  onBack:   () => void;
-}
+interface Props { progress: ProgressMap; onBack: () => void; }
 
 export function AchievementsScreen({ progress, onBack }: Props) {
   const unlocked = ACHIEVEMENTS.filter(a => a.req(progress));
+  const locked   = ACHIEVEMENTS.filter(a => !a.req(progress));
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: '#020817' }}>
-
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-4
-                      border-b border-slate-800/60">
+    <div className="min-h-screen" style={{ background: COLOR.base, fontFamily: FONT_SANS }}>
+      <div className="sticky top-0 z-10 px-4 pt-4 pb-3 border-b flex items-center gap-3"
+           style={{ borderColor: COLOR.border, background: COLOR.base }}>
         <button
+          type="button"
           onClick={onBack}
-          className="text-slate-400 hover:text-white transition-colors"
-          style={{ fontFamily: FONT_MONO }}
+          aria-label="Voltar"
+          className="w-9 h-9 rounded-lg border flex items-center justify-center text-slate-300 hover:text-white"
+          style={{ borderColor: COLOR.borderMid }}
         >
           ←
         </button>
-        <span className="text-white font-black" style={{ fontFamily: FONT_MONO }}>
-          CONQUISTAS
-        </span>
-        <span className="text-yellow-400 text-sm font-bold" style={{ fontFamily: FONT_MONO }}>
-          {unlocked.length}/{ACHIEVEMENTS.length}
-        </span>
+        <div>
+          <h1 className="text-white font-black text-lg" style={{ fontFamily: FONT_MONO }}>🏅 Conquistas</h1>
+          <p className="text-slate-300 text-xs" style={{ fontFamily: FONT_MONO }}>
+            {unlocked.length}/{ACHIEVEMENTS.length} desbloqueadas
+          </p>
+        </div>
       </div>
 
-      {/* List */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-3">
-        {ACHIEVEMENTS.map(a => {
-          const done = a.req(progress);
-          return (
-            <div
-              key={a.id}
-              className={`flex items-center gap-4 rounded-2xl p-4 border
-                         transition-all duration-300 ${done ? '' : 'opacity-35'}`}
-              style={{
-                background:  done ? '#0F172A'            : '#080C14',
-                borderColor: done ? 'rgba(180,83,9,0.5)' : '#1E293B',
-                boxShadow:   done ? '0 0 16px rgba(180,83,9,0.18)' : 'none',
-              }}
-            >
-              <span className="text-3xl">{a.emoji}</span>
-
-              <div className="flex-1">
-                <div className="text-white font-bold text-sm">{a.title}</div>
-                <div className="text-slate-400 text-xs mt-0.5">{a.desc}</div>
+      <div className="flex flex-col gap-2 p-4 max-w-lg mx-auto">
+        {unlocked.length > 0 && (
+          <>
+            <h2 className="text-xs text-slate-300 mb-1" style={{ fontFamily: FONT_MONO }}>DESBLOQUEADAS</h2>
+            {unlocked.map(a => (
+              <div key={a.id} className="flex items-center gap-3 rounded-2xl border p-4"
+                   style={{ borderColor: '#34D39944', background: '#064E3B11' }}>
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0"
+                     style={{ background: '#064E3B33' }} aria-hidden>
+                  {a.emoji}
+                </div>
+                <div>
+                  <p className="text-white font-black text-sm" style={{ fontFamily: FONT_MONO }}>{a.title}</p>
+                  <p className="text-slate-300 text-xs" style={{ fontFamily: FONT_MONO }}>{a.desc}</p>
+                </div>
+                <div className="ml-auto text-green-400 text-lg" aria-label="desbloqueada">✓</div>
               </div>
+            ))}
+          </>
+        )}
 
-              {done ? (
-                <span className="text-emerald-400 text-xl">✓</span>
-              ) : (
-                <span className="text-slate-700 text-xl">○</span>
-              )}
-            </div>
-          );
-        })}
+        {locked.length > 0 && (
+          <>
+            <h2 className="text-xs text-slate-300 mt-2 mb-1" style={{ fontFamily: FONT_MONO }}>BLOQUEADAS</h2>
+            {locked.map(a => (
+              <div key={a.id} className="flex items-center gap-3 rounded-2xl border p-4"
+                   style={{ borderColor: COLOR.border, background: COLOR.card2 }}>
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shrink-0 grayscale opacity-50"
+                     style={{ background: COLOR.card }} aria-hidden>
+                  {a.emoji}
+                </div>
+                <div>
+                  <p className="text-slate-200 font-black text-sm" style={{ fontFamily: FONT_MONO }}>{a.title}</p>
+                  <p className="text-slate-400 text-xs" style={{ fontFamily: FONT_MONO }}>{a.desc}</p>
+                </div>
+                <div className="ml-auto text-slate-400 text-lg" aria-label="bloqueada">🔒</div>
+              </div>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );
